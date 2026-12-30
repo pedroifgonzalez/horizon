@@ -41,3 +41,21 @@ Run only the command you need. Remove the three user files above separately if y
 ## Development
 
 Run `python3 -B -m unittest`, `omarchy plugin validate .` and `omarchy agent look plugin .` from the repository root. Tests use synthetic responses and temporary state.
+
+### Repository layout
+
+| Path | Responsibility |
+| --- | --- |
+| `manifest.json`, `Horizon.qml` | Omarchy registration, bar widget and panel lifecycle |
+| `ui/Controller.qml` | Quickshell processes, timers and data updates |
+| `ui/Dashboard.qml` | Panel layout and navigation |
+| `ui/cards/` | Weather, club, article and settings views |
+| `ui/components/` | Shared controls and icons |
+| `backend/` | Python modules for data providers, preferences and local storage |
+| `config/settings.example.json` | Default preferences, used on first launch |
+| `assets/` | SVG resources |
+| `tests/` | Unit and integration tests |
+
+Run Python services from the repository root with `python3 -B -m backend.feed` or `python3 -B -m backend.football scores`. Set a temporary HOME for experiments to keep the live profile untouched. The feed prints a cached snapshot followed by the refreshed report.
+
+For a live integration check, run `bash tests/smoke.sh` inside Omarchy. It launches a temporary Quickshell instance, loads the dashboard and fetches the default feeds under an isolated home directory. Check the printed errors array for unavailable providers.
