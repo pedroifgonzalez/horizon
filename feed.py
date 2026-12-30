@@ -26,7 +26,7 @@ CACHE = Path.home()/".cache/horizon/report-en.json"
 
 
 def fetch(url):
-    request = web.Request(url, headers={"User-Agent": "Horizon/0.8"})
+    request = web.Request(url, headers={"User-Agent": "Horizon/0.9"})
     with web.urlopen(request, timeout=7) as r:
         return r.read(3000000)
 

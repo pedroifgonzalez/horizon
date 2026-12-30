@@ -19,7 +19,7 @@ The widget defaults to the right section. Existing manual installations with the
 Open **Settings** and select **Save changes** after editing.
 
 - Search for a city with **Find**, then select a result. **Remove** turns off weather.
-- Choose news categories and enter up to eight comma-separated interests. Custom topics use English Google News searches. Text-only headlines appear when no photo is supplied.
+- Choose news categories. Under **Your interests**, pick suggestions or type custom topics and press **Add** or Enter. Comma-separated lists work too. Click a selected topic to remove it. Save up to eight interests. Custom topics use English Google News searches. Text-only headlines appear when no photo is supplied.
 - Enable **Football**, save, then select **Find club**. Enter at least two characters and choose **Search**. Select a result to follow it or **Unfollow** to clear it. A match opens on ESPN. Kickoff times use your computer's local time.
 - Set the refresh interval from 5 to 1440 minutes. News refreshes while open, with a five-minute retry after errors. Football checks every two minutes while open outside club search. **Refresh** requests an immediate update.
 

@@ -14,9 +14,56 @@ Tile {
     property bool waiting: false
     signal execute(string action, string arg)
 
+    readonly property var categories: ["Belgium","Tech","World","Sports","Design"]
+    readonly property var suggestions: [
+        "Artificial intelligence", "Linux", "Science", "Space", "Business",
+        "Travel", "Photography", "Architecture", "Gaming", "Music",
+        "Cinema", "Cycling", "Football", "Formula 1", "Climate", "Food"
+    ]
+    readonly property var chosenTopics: draft.interests || []
+    property string interestError: ""
+
+    function addTopics(text) {
+        const list = chosenTopics.slice()
+        const names = text.split(",").map(t => t.trim().replace(/\s+/g," ")).filter(Boolean)
+        if (!names.length) {
+            interestError = "Enter an interest first."
+            return false
+        }
+        for (const name of names) {
+            const key = name.toLowerCase()
+            if (categories.concat(["For you"]).some(t => t.toLowerCase() === key)) {
+                interestError = "“"+name+"” is already a built-in topic."
+                return false
+            }
+            if (name.length > 42) {
+                interestError = "Use up to 42 characters per interest."
+                return false
+            }
+            if (!list.some(t => t.toLowerCase() === key)) list.push(name)
+        }
+        if (list.length > 8) {
+            interestError = "Remove an interest before adding another. The limit is eight."
+            return false
+        }
+        draft = Object.assign({},draft,{interests:list})
+        interestError = ""
+        return true
+    }
+    function addTyped() {
+        if (!addTopics(interests.text)) return false
+        interests.text = ""
+        return true
+    }
+    function removeTopic(name) {
+        draft = Object.assign({},draft,{interests:chosenTopics.filter(t => t !== name)})
+        interestError = ""
+    }
+
     function begin() {
         draft = Object.assign({}, d.report.preferences)
-        interests.text = draft.interests.join(", ")
+        interests.text = ""
+        interestError = ""
         minutes.text = String(draft.minutes)
         query.text = ""
         places = []
@@ -128,7 +175,7 @@ Tile {
             width: parent.width
             spacing: 6
             Repeater {
-                model: ["Belgium","Tech","World","Sports","Design"]
+                model: card.categories
                 delegate: Chip {
                     required property string modelData
                     label: modelData
@@ -140,8 +187,58 @@ Tile {
                 }
             }
         }
-        Caption { text: "Your interests · up to 8, separated by commas" }
-        Field { id: interests; width: parent.width; maximumLength: 350; placeholderText: "Cycling, architecture, space" }
+        Caption {
+            text: "Your interests · "+card.chosenTopics.length+"/8"
+            color: card.d.accent
+            font.bold: true
+        }
+        Flow {
+            width: parent.width
+            visible: card.chosenTopics.length > 0
+            spacing: 6
+            Repeater {
+                model: card.chosenTopics
+                delegate: Chip {
+                    required property string modelData
+                    width: Math.min(implicitWidth,form.width)
+                    label: "×  "+modelData
+                    selected: true
+                    onChosen: card.removeTopic(modelData)
+                }
+            }
+        }
+        RowLayout {
+            width: parent.width
+            Field {
+                id: interests
+                Layout.fillWidth: true
+                maximumLength: 350
+                placeholderText: "Add a topic or a comma-separated list"
+                onTextEdited: card.interestError = ""
+                onAccepted: card.addTyped()
+            }
+            Chip {
+                label: "Add"
+                enabled: !!interests.text.trim()
+                onChosen: card.addTyped()
+            }
+        }
+        Caption { text: card.interestError; visible: !!text; color: card.d.accent }
+        Caption { text: "Suggestions"; opacity: .8 }
+        Flow {
+            width: parent.width
+            spacing: 6
+            Repeater {
+                model: card.suggestions
+                delegate: Chip {
+                    required property string modelData
+                    label: modelData
+                    visible: !card.chosenTopics.some(t => t.toLowerCase() === modelData.toLowerCase())
+                    enabled: card.chosenTopics.length < 8
+                    onChosen: card.addTopics(modelData)
+                }
+            }
+        }
         RowLayout {
             width: parent.width
             LabelText { dashboard: card.d; Layout.fillWidth: true; text: "Refresh every (minutes)" }
@@ -163,10 +260,10 @@ Tile {
                 enabled: !card.d.busy
                 onChosen: {
                     if (query.text.trim()) { card.message="Select a city or clear the search field."; return }
+                    if (interests.text.trim() && !card.addTyped()) return
                     card.waiting=true
                     card.message="Saving…"
                     card.execute("save",JSON.stringify(Object.assign({}, card.draft, {
-                        interests:interests.text.split(",").map(k=>k.trim()).filter(Boolean),
                         minutes:Number(minutes.text)
                     })))
                 }
