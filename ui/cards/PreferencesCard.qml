@@ -17,7 +17,6 @@ Tile {
     signal execute(string action, string arg)
 
     readonly property var categories: ["Belgium", "Tech", "World", "Sports", "Design"]
-    readonly property var suggestions: ["Artificial intelligence", "Linux", "Science", "Space", "Business", "Travel", "Photography", "Architecture", "Gaming", "Music", "Cinema", "Cycling", "Football", "Formula 1", "Climate", "Food"]
     readonly property var chosenTopics: draft.interests || []
     property string interestError: ""
 
@@ -59,7 +58,7 @@ Tile {
         interests.text = "";
         return true;
     }
-    // Assign a new list so the selected chips and suggestions update together.
+    // Assign a new list so the selected chips and report tabs update together.
     function removeTopic(name) {
         draft = Object.assign({}, draft, {
             interests: chosenTopics.filter(t => t !== name)
@@ -276,24 +275,6 @@ Tile {
             text: card.interestError
             visible: !!text
             color: card.d.accent
-        }
-        Caption {
-            text: "Suggestions"
-            opacity: .8
-        }
-        Flow {
-            width: parent.width
-            spacing: 6
-            Repeater {
-                model: card.suggestions
-                delegate: Chip {
-                    required property string modelData
-                    label: modelData
-                    visible: !card.chosenTopics.some(t => t.toLowerCase() === modelData.toLowerCase())
-                    enabled: card.chosenTopics.length < 8
-                    onChosen: card.addTopics(modelData)
-                }
-            }
         }
         RowLayout {
             width: parent.width

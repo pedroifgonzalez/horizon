@@ -6,5 +6,5 @@ profile=$(mktemp -d)
 trap 'rm -rf -- "$profile"' EXIT
 mkdir "$profile/home"
 cp -R ui assets backend config tests/Smoke.qml "$profile/"
-HOME="$profile/home" timeout 25 quickshell -n -p "$profile/Smoke.qml" 2>&1 | tee "$profile/output"
+QT_QPA_PLATFORM=offscreen HOME="$profile/home" timeout 25 quickshell -n -p "$profile/Smoke.qml" 2>&1 | tee "$profile/output"
 grep -q 'Feed ready true' "$profile/output"

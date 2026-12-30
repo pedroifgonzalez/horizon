@@ -19,13 +19,13 @@ The widget defaults to the right section. Existing manual installations with the
 Open **Settings** and select **Save changes** after editing.
 
 - Search for a city with **Find**, then select a result. **Remove** turns off weather.
-- Choose news categories. Under **Your interests**, pick suggestions or type custom topics and press **Add** or Enter. Comma-separated lists work too. Click a selected topic to remove it. Save up to eight interests. Custom topics use English Google News searches. Text-only headlines appear when no photo is supplied.
+- Choose news categories. Under **Your interests**, enter your own topics and press **Add** or Enter. Comma-separated lists work too. Click a selected topic to remove it. Save up to eight interests. Custom topics use English Google News searches. Horizon resolves up to two publisher preview images per custom feed. Headlines stay readable as text when an image is unavailable.
 - Enable **Football**, save, then select **Find club**. Enter at least two characters and choose **Search**. Select a result to follow it or **Unfollow** to clear it. A match opens on ESPN. Kickoff times use your computer's local time.
 - Set the refresh interval from 5 to 1440 minutes. News refreshes while open, with a five-minute retry after errors. Football checks every two minutes while open outside club search. **Refresh** requests an immediate update.
 
 ## Data and privacy
 
-Open-Meteo receives city searches and selected coordinates. ESPN receives club searches and the chosen team ID. News comes from BBC, Smashing Magazine and The Bulletin, with The Brussels Times via Google News as a Belgian fallback. Google News receives custom topics. Images load from publishers near the viewport. Frankfurter supplies the exchange rate. Third-party services may change or be unavailable. The MIT license covers the plugin code, not third-party content.
+Open-Meteo receives city searches and selected coordinates. ESPN receives club searches and the chosen team ID. News comes from BBC, Smashing Magazine and The Bulletin, with The Brussels Times via Google News as a Belgian fallback. Google News receives custom topics. Images load from publishers near the viewport. Custom interest previews use article metadata supplied by the publisher. Frankfurter supplies the exchange rate. Third-party services may change or be unavailable. The MIT license covers the plugin code, not third-party content.
 
 Preferences live in `~/.config/horizon/settings.json`, the favourite in `~/.local/state/horizon/football.json`, and the last usable feed data in `~/.cache/horizon/report-en.json`. Failed feeds can show older data. The timestamp reflects the last successful partial or full update.
 

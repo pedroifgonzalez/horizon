@@ -25,11 +25,19 @@ def read(key, url):
     """
     if key not in ("weather", "fx"):
         try:
-            return articles(fetch(url), key.removeprefix("# "))
+            stories = articles(fetch(url), key.removeprefix("# "))
+            if key.startswith("# "):
+                return stories
+            for story in stories:
+                story.pop("publisher_url", None)
+            return stories
         except (OSError, ValueError, ET.ParseError):
             if key != "Belgium":
                 raise
-            return articles(fetch(BELGIUM_BACKUP), key)
+            stories = articles(fetch(BELGIUM_BACKUP), key)
+            for story in stories:
+                story.pop("publisher_url", None)
+            return stories
     raw = fetch(url)
     data = json.loads(raw)
     if key == "fx":
@@ -129,6 +137,11 @@ def main():
                 report["time"] = dt.datetime.now().strftime("%d/%m · %H:%M")
             except Exception:
                 failed.append(jobs[job])
+    from .images import add_interest_images
+
+    for topic in topics:
+        if topic.startswith("# ") and topic in report:
+            report[topic] = add_interest_images(report[topic])
     report["errors"] = sorted(failed)
     publish()
     save_json(CACHE, report)

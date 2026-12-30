@@ -50,7 +50,17 @@ def articles(raw, topic):
                 re.I,
             )
             pic = secure(html.unescape(match[1])) if match else ""
-        result.append(dict(title=title[:200], url=url, image=pic, topic=topic))
+        source = item.find("{*}source")
+        publisher_url = secure(source.get("url", "")) if source is not None else ""
+        result.append(
+            dict(
+                title=title[:200],
+                url=url,
+                image=pic,
+                topic=topic,
+                publisher_url=publisher_url,
+            )
+        )
         if len(result) == 6:
             break
     if not result:

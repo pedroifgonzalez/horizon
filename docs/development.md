@@ -29,10 +29,10 @@ The football worker can return `{"error": true}`. A fixture lookup can also fail
 
 ## Change a topic or preference
 
-- For a built-in feed, update `SOURCES` in [news.py](../backend/news.py) and `categories` in [PreferencesCard.qml](../ui/cards/PreferencesCard.qml). Add it to the default sources only if new profiles should receive it automatically.
-- For a suggested search term, change `suggestions` in the settings card. Custom interests use keys such as `# Space` so they cannot overwrite fields like `weather`. The story label omits the prefix.
+- Built-in news categories live in `SOURCES` in [news.py](../backend/news.py) and `categories` in [PreferencesCard.qml](../ui/cards/PreferencesCard.qml). Custom interests are entered by users, up to eight, and use keys such as `# Space` so they cannot overwrite fields like `weather`. The story label omits the prefix.
 - For a new setting, add a default, validate it in Python and edit it through the QML draft. Unknown keys are rejected. Keep the saved object unchanged when validation fails.
 - Keep the article fields `title`, `url`, `image` and `topic`. Use an empty image string for a text-only story. The combined tab interleaves topic lists and takes the first ten stories.
+- Custom Google News RSS entries usually omit preview images. [images.py](../backend/images.py) resolves up to two image-less items per topic, follows Google's signed article lookup, checks that the publisher page stays on the RSS source domain, and reads Open Graph or Twitter image metadata. The Qt image request loads only near the viewport. The Google lookup is undocumented and may change. Any failed lookup leaves a text card.
 
 ## Reproduce a problem
 

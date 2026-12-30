@@ -6,7 +6,7 @@ from urllib.parse import urlsplit
 
 def fetch(url):
     """Read up to 3,000,000 bytes with a seven-second socket timeout."""
-    request = web.Request(url, headers={"User-Agent": "Horizon/0.10"})
+    request = web.Request(url, headers={"User-Agent": "Horizon/0.11"})
     with web.urlopen(request, timeout=7) as r:
         return r.read(3000000)
 
