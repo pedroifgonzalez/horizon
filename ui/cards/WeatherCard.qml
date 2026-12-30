@@ -4,22 +4,12 @@ import QtQuick.Layouts
 import QtQuick.Controls
 
 // Displays current conditions, today’s range and the three upcoming days in the selected city.
-Tile {
+Item {
     id: weatherCard
     required property var d
-    dashboard: d
     width: parent.width
     height: 190
-    color: "transparent"
-    border.color: "transparent"
     property bool narrow: width < 470
-    Image {
-        anchors.right: parent.right
-        width: parent.width * .45
-        height: 118
-        source: "../../assets/sky.svg"
-        opacity: .20
-    }
     Row {
         x: 13
         y: 23

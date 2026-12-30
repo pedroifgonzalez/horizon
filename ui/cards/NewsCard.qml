@@ -79,4 +79,32 @@ Tile {
         id: hover
         onClicked: d.visit(modelData.url)
     }
+    Process {
+        id: preview
+        workingDirectory: card.pluginDirectory
+        stdout: SplitParser {
+            onRead: data => {
+                try {
+                    const result = JSON.parse(data);
+                    if (result.url === card.modelData.image && result.path)
+                        card.localImage = result.path;
+                } catch (error) {
+                    console.warn(error);
+                }
+            }
+        }
+        onExited: (code, status) => {
+            card.imageFinished = true;
+            previewDeadline.stop();
+        }
+    }
+    Timer {
+        id: previewDeadline
+        interval: 7000
+        repeat: false
+        onTriggered: {
+            card.imageFinished = true;
+            preview.running = false;
+        }
+    }
 }
