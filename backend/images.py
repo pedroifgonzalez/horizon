@@ -1,10 +1,16 @@
 """Resolve a small set of Google News stories to publisher preview images."""
 
 import concurrent.futures as cf
+import hashlib
 import html
 from html.parser import HTMLParser
 import json
+import mimetypes
+import os
+from pathlib import Path
 import re
+import tempfile
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -14,6 +20,9 @@ from .network import fetch, secure
 GOOGLE_HOST = "news.google.com"
 GOOGLE_DECODE_ENDPOINT = "https://news.google.com/_/DotsSplashUi/data/batchexecute"
 MAX_ARTICLE_BYTES = 800_000
+MAX_PREVIEW_BYTES = 2_000_000
+PREVIEW_DEADLINE_SECONDS = 6
+PREVIEW_CACHE = Path.home() / ".cache/horizon/images"
 IMAGE_CANDIDATES_PER_TOPIC = 2
 IMAGE_POOL = cf.ThreadPoolExecutor(max_workers=4, thread_name_prefix="horizon-image")
 
@@ -173,6 +182,90 @@ def publisher_image(article_url, publisher_url):
     return secure(image)
 
 
+def download_preview(url):
+    """Download one HTTPS preview into a bounded local cache.
+
+    Preview responses must identify themselves as images and stay below the
+    byte cap. Socket reads use the remaining wall-clock budget, so a publisher
+    cannot keep a shell worker occupied by slowly streaming a large response.
+    """
+    url = secure(url)
+    if not url:
+        return ""
+
+    digest = hashlib.sha256(url.encode()).hexdigest()
+    try:
+        PREVIEW_CACHE.mkdir(parents=True, exist_ok=True, mode=0o700)
+    except OSError:
+        return ""
+    cached = list(PREVIEW_CACHE.glob(digest + ".*"))
+    for path in cached:
+        try:
+            if path.is_file() and 0 < path.stat().st_size <= MAX_PREVIEW_BYTES:
+                return path.resolve().as_uri()
+        except OSError:
+            continue
+
+    class HttpsRedirects(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, request, response, code, message, headers, new_url):
+            if not secure(new_url):
+                return None
+            return super().redirect_request(
+                request, response, code, message, headers, new_url
+            )
+
+    request = urllib.request.Request(
+        url,
+        headers={"User-Agent": "Horizon/0.11", "Accept": "image/*"},
+    )
+    deadline = time.monotonic() + PREVIEW_DEADLINE_SECONDS
+    temporary = ""
+    try:
+        opener = urllib.request.build_opener(HttpsRedirects)
+        with opener.open(request, timeout=PREVIEW_DEADLINE_SECONDS) as response:
+            if not secure(response.geturl()):
+                return ""
+            mime = response.headers.get_content_type().lower()
+            if not mime.startswith("image/"):
+                return ""
+            length = response.headers.get("Content-Length", "")
+            if length.isdigit() and int(length) > MAX_PREVIEW_BYTES:
+                return ""
+            suffix = mimetypes.guess_extension(mime) or ".img"
+            if suffix == ".jpe":
+                suffix = ".jpg"
+            with tempfile.NamedTemporaryFile(
+                mode="wb", dir=PREVIEW_CACHE, prefix=".preview-", delete=False
+            ) as output:
+                temporary = output.name
+                total = 0
+                while True:
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        raise TimeoutError("Preview download deadline exceeded")
+                    raw = getattr(getattr(response, "fp", None), "raw", None)
+                    sock = getattr(raw, "_sock", None)
+                    if sock is not None:
+                        sock.settimeout(remaining)
+                    chunk = response.read(min(65_536, MAX_PREVIEW_BYTES + 1 - total))
+                    if not chunk:
+                        break
+                    total += len(chunk)
+                    if total > MAX_PREVIEW_BYTES:
+                        raise ValueError("Preview exceeds byte limit")
+                    output.write(chunk)
+                if total == 0:
+                    raise ValueError("Empty preview")
+        destination = PREVIEW_CACHE / (digest + suffix)
+        os.replace(temporary, destination)
+        return destination.resolve().as_uri()
+    except (OSError, ValueError, TypeError, urllib.error.URLError):
+        return ""
+    finally:
+        if temporary:
+            Path(temporary).unlink(missing_ok=True)
+
+
 def enrich_one(story):
     """Return one publisher image or an empty string after any lookup failure."""
     try:
@@ -203,3 +296,23 @@ def add_interest_images(stories):
     for story in stories:
         story.pop("publisher_url", None)
     return stories
+
+
+if __name__ == "__main__":
+    import signal
+    import sys
+
+    if len(sys.argv) != 3 or sys.argv[1] != "download":
+        raise SystemExit("Usage: python -m backend.images download HTTPS_URL")
+    url = sys.argv[2]
+
+    def stop_slow_preview(_signum, _frame):
+        raise TimeoutError("Preview download deadline exceeded")
+
+    signal.signal(signal.SIGALRM, stop_slow_preview)
+    signal.setitimer(signal.ITIMER_REAL, PREVIEW_DEADLINE_SECONDS)
+    try:
+        path = download_preview(url)
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+    print(json.dumps({"url": url, "path": path}), flush=True)

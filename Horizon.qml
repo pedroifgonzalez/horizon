@@ -64,6 +64,7 @@ BarWidget {
         Dashboard {
             id: horizonDashboard
             working: controller.working
+            pluginDirectory: controller.pluginDirectory
             onRequest: (action, arg) => controller.football(action, arg)
             anchors.fill: parent
             anchors.topMargin: Math.max(0, Commons.Style.gapsOut * 2)

@@ -2,14 +2,32 @@ import "../components"
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
+import Quickshell.Io
 
-// Displays one story. Load the remote cover only near the viewport and fall back to text if unavailable.
+// Displays one story. Load a bounded local preview near the viewport and fall back to text if unavailable.
 Tile {
+    id: card
     required property var d
     dashboard: d
     required property var modelData
     required property bool inView
-    readonly property bool textOnly: !modelData.image || photo.status === Image.Error
+    required property string pluginDirectory
+    property string localImage: ""
+    property bool imageAttempted: false
+    property bool imageFinished: false
+    readonly property bool textOnly: !modelData.image || (imageFinished && !localImage) || photo.status === Image.Error
+
+    function loadPreview() {
+        if (!inView || !modelData.image || imageAttempted)
+            return;
+        imageAttempted = true;
+        preview.command = ["python3", "-B", "-m", "backend.images", "download", modelData.image];
+        preview.running = true;
+        previewDeadline.restart();
+    }
+
+    onInViewChanged: if (inView) loadPreview()
+    Component.onCompleted: loadPreview()
     height: (width - 10) * .52 + 114
     border.color: hover.containsMouse ? d.accent : Qt.alpha(d.ink, .15)
     Rectangle {
@@ -33,7 +51,7 @@ Tile {
             clip: true
             sourceSize.width: 540
             asynchronous: true
-            source: inView ? (modelData.image || "") : ""
+            source: card.localImage
         }
     }
     Column {

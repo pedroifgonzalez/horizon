@@ -12,6 +12,7 @@ Rectangle {
     property color ink: "#f7f8fa"
     property color base: "#101922"
     property var report: ({})
+    property string pluginDirectory: ""
     property bool busy: false
     property string topic: "For you"
     property var weather: report.weather || ({})
@@ -192,6 +193,7 @@ Rectangle {
                         model: d.stories
                         delegate: NewsCard {
                             d: dashboardRoot
+                            pluginDirectory: dashboardRoot.pluginDirectory
                             width: (body.width - 12) / 2
                             // The grid and tile offsets share the scroll content coordinates. Prefetch within 80 pixels.
                             inView: dashboardRoot.slideIn && !dashboardRoot.editing && news.y + y < scroll.contentY + scroll.height + 80 && news.y + y + height > scroll.contentY - 80
