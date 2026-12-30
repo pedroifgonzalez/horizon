@@ -1,0 +1,84 @@
+"""Public geocoding and per-user settings for Horizon."""
+import json
+import os
+import sys
+import tempfile
+from pathlib import Path
+from urllib.parse import urlencode
+from zoneinfo import ZoneInfo
+import feed
+
+
+def validate(custom):
+    cfg = json.loads(Path(__file__).with_name("settings.example.json").read_text())
+    if not isinstance(custom, dict) or custom.keys() - cfg.keys():
+        raise ValueError("Invalid settings")
+    c = cfg | custom
+    if not isinstance(c["city"], str) or len(c["city"]) > 80:
+        raise ValueError("Invalid city")
+    if c["city"]:
+        for key, limit in (("latitude", 90), ("longitude", 180)):
+            if type(c[key]) not in (int, float) or not -limit <= c[key] <= limit:
+                raise ValueError("Select a location from the results")
+        if c["timezone"] != "auto":
+            ZoneInfo(c["timezone"])
+    else:
+        c.update(latitude=None, longitude=None, timezone="auto")
+    if type(c["minutes"]) != int or not 5 <= c["minutes"] <= 1440:
+        raise ValueError("Choose 5 to 1440 minutes")
+    if not isinstance(c["sources"], list) or not all(k in feed.SOURCES for k in c["sources"]):
+        raise ValueError("Invalid source")
+    c["sources"] = list(dict.fromkeys(c["sources"]))
+    if not isinstance(c["interests"], list) or len(c["interests"]) > 8:
+        raise ValueError("Choose up to eight interests")
+    seen = {k.casefold() for k in [*feed.SOURCES, "For you"]}
+    interests = []
+    for value in c["interests"]:
+        name = " ".join(value.split()) if isinstance(value,str) else ""
+        if not 1 <= len(name) <= 42 or not any(ch.isalnum() for ch in name) or "," in name:
+            raise ValueError("Use 1–42 characters per interest")
+        if name.casefold() in seen:
+            raise ValueError("Duplicate or built-in interest: "+name)
+        interests.append(name)
+        seen.add(name.casefold())
+    c["interests"] = interests
+    if type(c["football"]) is not bool:
+        raise ValueError("Invalid integration")
+    return c
+
+
+def places(query):
+    if not 2 <= len(query.strip()) <= 80:
+        raise ValueError("Enter a city name")
+    url = "https://geocoding-api.open-meteo.com/v1/search?" + urlencode(
+        dict(name=query.strip(), count=5, language="en"))
+    rows = json.loads(feed.fetch(url)).get("results", [])
+    return [dict(city=r["name"][:80], latitude=r["latitude"], longitude=r["longitude"],
+                 timezone=r.get("timezone","auto"),
+                 label=", ".join(dict.fromkeys(filter(None,[r["name"],r.get("admin1"),r.get("country")])) )[:150])
+            for r in rows[:5]]
+
+
+def save(data):
+    cfg = validate(data)
+    path = feed.SETTINGS
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile("w", dir=path.parent, delete=False) as f:
+        json.dump(cfg, f, indent=2)
+    os.replace(f.name, path)
+    return cfg
+
+
+if __name__ == "__main__":
+    os.umask(0o077)
+    try:
+        action, arg = sys.argv[1:]
+        if action == "search":
+            result = dict(places=places(arg))
+        elif action == "save":
+            result = dict(saved=save(json.loads(arg)))
+        else:
+            raise ValueError("Invalid request")
+    except (ValueError, KeyError, TypeError, OSError, AttributeError) as e:
+        result = dict(error=str(e)[:100] if isinstance(e, ValueError) else "Request failed. Please retry.")
+    print(json.dumps(result))

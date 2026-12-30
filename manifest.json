@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "pedro.horizon",
+  "name": "Horizon",
+  "version": "0.8.0",
+  "author": "pedroifgonzalez",
+  "description": "A personal briefing with news, weather, football fixtures and exchange rates.",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "Horizon.qml"
+  },
+  "barWidget": {
+    "displayName": "Horizon",
+    "description": "Daily briefing",
+    "category": "Productivity",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  },
+  "license": "MIT"
+}

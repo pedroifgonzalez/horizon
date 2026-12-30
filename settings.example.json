@@ -1,0 +1,10 @@
+{
+  "city": "",
+  "latitude": null,
+  "longitude": null,
+  "timezone": "auto",
+  "minutes": 30,
+  "sources": ["Tech", "World", "Sports", "Design"],
+  "interests": [],
+  "football": false
+}

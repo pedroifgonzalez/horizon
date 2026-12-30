@@ -1,0 +1,43 @@
+# Horizon
+
+A personal briefing for the Omarchy bar. Click the shuttle to see your news, a four-day forecast, one football club and the EUR/USD reference rate. Press Escape to close.
+
+![Horizon with illustrative data](preview.png)
+
+## Install
+
+Requires Omarchy Shell 4.6, Python 3.11+ with system time zone data and internet access for fresh information. No API keys, additional plugins or pip packages are needed. Shell plugins run with your user permissions. Review the code before installing.
+
+```sh
+omarchy plugin add https://github.com/pedroifgonzalez/horizon.git --enable
+```
+
+The widget defaults to the right section. Existing manual installations with the same ID must be moved out of the plugin directory before using the Git installer. Keep your settings and state files.
+
+## Personalize
+
+Open **Settings** and select **Save changes** after editing.
+
+- Search for a city with **Find**, then select a result. **Remove** turns off weather.
+- Choose news categories and enter up to eight comma-separated interests. Custom topics use English Google News searches. Text-only headlines appear when no photo is supplied.
+- Enable **Football**, save, then select **Find club**. Enter at least two characters and choose **Search**. Select a result to follow it or **Unfollow** to clear it. A match opens on ESPN. Kickoff times use your computer's local time.
+- Set the refresh interval from 5 to 1440 minutes. News refreshes while open, with a five-minute retry after errors. Football checks every two minutes while open outside club search. **Refresh** requests an immediate update.
+
+## Data and privacy
+
+Open-Meteo receives city searches and selected coordinates. ESPN receives club searches and the chosen team ID. News comes from BBC, Smashing Magazine and The Bulletin, with The Brussels Times via Google News as a Belgian fallback. Google News receives custom topics. Images load from publishers near the viewport. Frankfurter supplies the exchange rate. Third-party services may change or be unavailable. The MIT license covers the plugin code, not third-party content.
+
+Preferences live in `~/.config/horizon/settings.json`, the favourite in `~/.local/state/horizon/football.json`, and the last usable feed data in `~/.cache/horizon/report-en.json`. Failed feeds can show older data. The timestamp reflects the last successful partial or full update.
+
+## Update or remove
+
+```sh
+omarchy plugin update pedro.horizon
+omarchy plugin remove pedro.horizon
+```
+
+Run only the command you need. Remove the three user files above separately if you want to erase local data.
+
+## Development
+
+Run `python3 -B -m unittest`, `omarchy plugin validate .` and `omarchy agent look plugin .` from the repository root. Tests use synthetic responses and temporary state.
