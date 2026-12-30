@@ -1,3 +1,5 @@
+"""Offline club state and ESPN match selection."""
+
 import json
 import tempfile
 import unittest
@@ -7,12 +9,15 @@ from backend import football
 
 
 class FootballTests(unittest.TestCase):
+    """Exercise favourite persistence and match selection with synthetic data."""
     def setUp(self):
+        """Isolate each test from the installed user profile."""
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.base = Path(temp.name)
 
     def test_follow_and_clear(self):
+        """Verify that following and clearing a club work during an outage."""
         state = self.base / "football.json"
         with patch.object(football, "STATE", state), patch.object(
             football, "fetch", side_effect=OSError
@@ -23,7 +28,9 @@ class FootballTests(unittest.TestCase):
             self.assertFalse(football.football("clear")["name"])
 
     def test_live_priority(self):
+        """Prefer live scores to scheduled games and completed results."""
         def event(state):
+            """Build a two-team scoreboard with the requested ESPN game state."""
             sides = [
                 dict(
                     homeAway=k,

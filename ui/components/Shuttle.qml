@@ -1,5 +1,6 @@
 import QtQuick
 
+// Draw the bar and panel icon at the requested size using the active theme tint.
 Canvas {
     property color tint: "white"
     implicitWidth: 18

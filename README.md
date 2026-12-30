@@ -40,6 +40,8 @@ Run only the command you need. Remove the three user files above separately if y
 
 ## Development
 
+See the [developer guide](docs/development.md) for the refresh lifecycle, JSON contracts and examples of extending the plugin.
+
 Run `python3 -B -m unittest`, `omarchy plugin validate .` and `omarchy agent look plugin .` from the repository root. Tests use synthetic responses and temporary state.
 
 ### Repository layout

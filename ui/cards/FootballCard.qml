@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
 
+// Presents a single favourite and forwards search, follow and clear requests through the dashboard.
 Tile {
     required property var d
     dashboard: d

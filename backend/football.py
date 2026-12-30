@@ -17,6 +17,7 @@ API = "https://site.api.espn.com/apis/"
 
 
 def search(query):
+    """Return up to eight distinct ESPN soccer teams keyed internally by team ID."""
     if not 2 <= len(query.strip()) <= 80:
         return []
     url = API + "search/v2?" + urlencode({"query": query.strip(), "limit": 30})
@@ -37,6 +38,7 @@ def search(query):
 
 
 def team(row):
+    """Validate the numeric ESPN ID and keep only the ID and club name."""
     key = str(row["id"])
     if (
         not re.fullmatch("[0-9]{1,10}", key)
@@ -48,6 +50,11 @@ def team(row):
 
 
 def fixture(events):
+    """Select a live game, then the earliest scheduled game, then the latest result.
+
+    Skip malformed events and return None when no usable fixture remains.
+    Kickoff times use the computer's time zone, independent of the forecast.
+    """
     games = []
     for event in events:
         try:
@@ -63,6 +70,7 @@ def fixture(events):
             if state in ("in", "post"):
 
                 def goals(side):
+                    """Read a score from either a scalar or an ESPN displayValue mapping."""
                     value = side.get("score", "–")
                     return (
                         value.get("displayValue", "–")
@@ -95,6 +103,12 @@ def fixture(events):
 
 
 def football(action, arg=""):
+    """Handle search, follow, clear and scores requests from FootballCard.
+
+    Search takes plain text. Follow takes a JSON team and saves it before
+    requesting fixtures. Clear removes the selection. Scores reads the
+    saved favourite and combines upcoming and recent ESPN events.
+    """
     if action == "search":
         return dict(teams=search(arg))
     if action in ("follow", "clear"):

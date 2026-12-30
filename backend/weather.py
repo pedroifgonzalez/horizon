@@ -7,11 +7,13 @@ WEATHER = "https://api.open-meteo.com/v1/forecast?current=temperature_2m,weather
 
 
 def forecast_url(location):
+    """Build the forecast URL from validated latitude, longitude and time zone."""
     base, query = WEATHER.split("?")
     return base + "?" + urlencode(dict(parse_qsl(query)) | location)
 
 
 def condition(code, daylight=True):
+    """Map a weather code and daylight flag to a label and SkyIcon key."""
     if code == 0:
         return "Clear", "sun" if daylight else "moon"
     if code in (1, 2):
@@ -34,9 +36,15 @@ def condition(code, daylight=True):
 
 
 def weather_report(data):
+    """Format current conditions and three upcoming days for WeatherCard.
+
+    Daily index zero supplies today's high and low. The remaining entries
+    start tomorrow in the selected location's time zone.
+    """
     cur, day = data["current"], data["daily"]
 
     def fmt(value, suffix="°"):
+        """Round a measurement and append its unit, using a dash for missing data."""
         return "—" if value is None else str(round(value)) + suffix
 
     desc, icon = condition(cur["weather_code"], cur["is_day"])

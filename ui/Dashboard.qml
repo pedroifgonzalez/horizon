@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
 
+// Displays the current report and owns transient view state, including the selected tab and settings editor.
 Rectangle {
     id: d
     readonly property var dashboardRoot: d
@@ -23,10 +24,12 @@ Rectangle {
     property var club: ({})
     property var results: []
     property string message: ""
+    // Football actions carry either a query, a serialized club or an empty argument.
     signal request(string action, string arg)
     signal dismiss
     signal reload
     signal saved
+    // Settings requests use a separate worker so they can run during a club lookup.
     signal configure(string action, string arg)
     property alias preferencesCard: editor
     property bool editing: false
@@ -35,6 +38,7 @@ Rectangle {
             editor.begin();
         scroll.contentY = 0;
     }
+    // Open the selected link in the system browser and release panel focus.
     function visit(url) {
         Qt.openUrlExternally(url);
         dismiss();
@@ -189,6 +193,7 @@ Rectangle {
                         delegate: NewsCard {
                             d: dashboardRoot
                             width: (body.width - 12) / 2
+                            // The grid and tile offsets share the scroll content coordinates. Prefetch within 80 pixels.
                             inView: dashboardRoot.slideIn && !dashboardRoot.editing && news.y + y < scroll.contentY + scroll.height + 80 && news.y + y + height > scroll.contentY - 80
                         }
                     }

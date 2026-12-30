@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
 
+// Displays one story. Load the remote cover only near the viewport and fall back to text if unavailable.
 Tile {
     required property var d
     dashboard: d

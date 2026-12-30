@@ -1,5 +1,6 @@
 import QtQuick
 
+// Shared card surface. Its border and fill follow the dashboard palette.
 Rectangle {
     required property var dashboard
     radius: 6

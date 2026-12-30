@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
+// Edits a draft of the active preferences. Only a successful save triggers a new report.
 Tile {
     id: card
     required property var d
@@ -20,6 +21,7 @@ Tile {
     readonly property var chosenTopics: draft.interests || []
     property string interestError: ""
 
+    // Validate the entire comma-separated batch before replacing the draft. Return false on rejection.
     function addTopics(text) {
         const list = chosenTopics.slice();
         const names = text.split(",").map(t => t.trim().replace(/\s+/g, " ")).filter(Boolean);
@@ -50,12 +52,14 @@ Tile {
         interestError = "";
         return true;
     }
+    // Keep rejected input in the editor so the user can correct it.
     function addTyped() {
         if (!addTopics(interests.text))
             return false;
         interests.text = "";
         return true;
     }
+    // Assign a new list so the selected chips and suggestions update together.
     function removeTopic(name) {
         draft = Object.assign({}, draft, {
             interests: chosenTopics.filter(t => t !== name)
@@ -63,6 +67,7 @@ Tile {
         interestError = "";
     }
 
+    // Start a fresh editing session from the last report and discard unsaved fields.
     function begin() {
         draft = Object.assign({}, d.report.preferences);
         interests.text = "";
@@ -72,6 +77,7 @@ Tile {
         places = [];
         message = "";
     }
+    // Close on a confirmed save. Search results and errors leave the editor open.
     function answer(result) {
         waiting = false;
         if (result.saved) {
@@ -82,6 +88,7 @@ Tile {
             message = result.error || (places.length ? "Select a location" : "No results. Try another spelling.");
         }
     }
+    // Request candidate cities without changing the saved forecast location.
     function search() {
         waiting = true;
         message = "Searching…";

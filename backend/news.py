@@ -17,6 +17,12 @@ SOURCES = {
 
 
 def articles(raw, topic):
+    """Extract up to six linked stories from RSS or Atom bytes.
+
+    Each story contains title, url, image and topic. An empty image selects
+    the text layout. Raise ValueError if no usable stories remain so the
+    caller can try a fallback or retain the previous snapshot.
+    """
     result = []
     for item in ET.fromstring(raw).iter():
         if item.tag.split("}")[-1] not in ("item", "entry"):
@@ -53,6 +59,11 @@ def articles(raw, topic):
 
 
 def channels(cfg):
+    """Map report keys to feed URLs in display order.
+
+    Prefix custom interests with "# " to keep names such as weather and
+    time separate from report fields. The order also drives For you.
+    """
 
     feeds = {
         "# "

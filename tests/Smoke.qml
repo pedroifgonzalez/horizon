@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import "ui"
 
+// The smoke script copies this entry point to a temporary plugin root so local imports match production.
 ShellRoot {
     Dashboard {
         id: dashboardView

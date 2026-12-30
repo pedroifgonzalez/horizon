@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
 
+// Displays current conditions, today’s range and the three upcoming days in the selected city.
 Tile {
     id: weatherCard
     required property var d

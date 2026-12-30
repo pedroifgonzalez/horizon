@@ -15,6 +15,11 @@ SETTINGS = Path.home() / ".config/horizon/settings.json"
 
 
 def settings():
+    """Return validated settings and a list of configuration warnings.
+
+    A missing file is normal on first launch. Invalid user settings yield
+    the bundled defaults and a settings warning without rewriting the file.
+    """
 
     try:
         return (
@@ -26,6 +31,11 @@ def settings():
 
 
 def validate(custom):
+    """Merge user overrides into the shipped defaults and normalize the result.
+
+    Reject unknown keys, invalid locations and duplicate interests before
+    saving. An empty city clears coordinates and disables weather requests.
+    """
     cfg = json.loads(
         (
             Path(__file__).resolve().parents[1] / "config" / "settings.example.json"
@@ -74,6 +84,7 @@ def validate(custom):
 
 
 def places(query):
+    """Return up to five Open-Meteo matches with labels for disambiguation."""
     if not 2 <= len(query.strip()) <= 80:
         raise ValueError("Enter a city name")
     url = "https://geocoding-api.open-meteo.com/v1/search?" + urlencode(
@@ -97,6 +108,7 @@ def places(query):
 
 
 def save(data):
+    """Validate and persist a complete profile, then return it to the editor."""
     cfg = validate(data)
     save_json(SETTINGS, cfg)
     return cfg

@@ -1,5 +1,6 @@
 import QtQuick
 
+// Draw the icon identified by the key returned by backend.weather.condition.
 Canvas {
     property string kind
     property int size: 32

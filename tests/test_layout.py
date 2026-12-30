@@ -12,15 +12,19 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class LayoutTests(unittest.TestCase):
+    """Check the plugin layout and executable module paths."""
     def test_plugin_entry(self):
+        """Check that each declared QML entry point exists on disk."""
         manifest = json.loads((ROOT / "manifest.json").read_text())
         for entry in manifest["entryPoints"].values():
             self.assertTrue((ROOT / entry).is_file())
 
     def test_services_in_empty_home(self):
+        """Launch the preferences and football CLIs without a real profile."""
         with tempfile.TemporaryDirectory() as home:
 
             def invoke(module, *args):
+                """Run one backend command in the temporary home and parse its JSON."""
                 return json.loads(
                     subprocess.check_output(
                         [sys.executable, "-B", "-m", "backend." + module, *args],

@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell.Io
 
+// Runs Python services from the plugin root and applies their JSON responses to the dashboard.
 Item {
     id: root
     required property Dashboard dashboard
@@ -15,19 +16,23 @@ Item {
     component Worker: Process {
         workingDirectory: root.pluginDirectory
     }
+    // Build an argument list. Worker resolves the Python package from pluginDirectory.
     function commandFor(service) {
         return ["python3", "-B", "-m", "backend." + service];
     }
+    // Pass a city query or a serialized settings draft as a single process argument.
     function configure(action, arg) {
         preferences.command = commandFor("preferences").concat([action, arg]);
         preferences.running = true;
     }
+    // Check football separately. A forced refresh bypasses the news deadline.
     function refresh(force) {
         if (!dashboard.finding)
             football("scores", "");
         if (force || Date.now() >= nextRefresh)
             update.running = true;
     }
+    // Refresh immediately so changed topics and location replace the previous report.
     function settingsSaved() {
         nextRefresh = 0;
         update.running = true;
@@ -40,12 +45,14 @@ Item {
                 root.report = Object.assign({}, root.report, {
                     errors: ["refresh"]
                 });
+            // Measure the retry deadline from process exit, after all providers have finished.
             const delay = root.report.errors?.length ? 5 : (root.report.minutes || 30);
             root.nextRefresh = Date.now() + delay * root.minute;
         }
         stdout: SplitParser {
             onRead: data => {
                 try {
+                    // Both snapshots carry preferences. Fetch scores only on the transition to enabled.
                     const previous = root.report.preferences;
                     root.report = JSON.parse(data);
                     if (root.opened && root.report.preferences?.football && !previous?.football)
@@ -63,6 +70,7 @@ Item {
         onTriggered: if (!dashboard.editing && Date.now() >= root.nextRefresh)
             update.running = true
     }
+    // Serialize club operations because one worker handles both search and match responses.
     function football(action, arg) {
         if (!root.report.preferences?.football || soccer.running)
             return;

@@ -18,6 +18,11 @@ CACHE = Path.home() / ".cache/horizon/report-en.json"
 
 
 def read(key, url):
+    """Fetch one source and return its value for the dashboard report.
+
+    News yields a list, weather yields a mapping and fx yields display text.
+    Belgium retries through Google News on transport or parsing failures.
+    """
     if key not in ("weather", "fx"):
         try:
             return articles(fetch(url), key.removeprefix("# "))
@@ -33,6 +38,11 @@ def read(key, url):
 
 
 def cached(cfg):
+    """Recover usable fields for the current profile from the disk snapshot.
+
+    Filter stories to enabled topics and check their links again. Reuse a
+    forecast only when the stored location matches the active location.
+    """
     try:
         old = json.loads(CACHE.read_text())
     except (OSError, ValueError):
@@ -81,6 +91,11 @@ def cached(cfg):
 
 
 def main():
+    """Emit the cached report, refresh sources concurrently and emit the result.
+
+    Each flushed JSON line replaces the full QML report. Failed jobs leave
+    cached values in place. Persist the final report after publishing it.
+    """
 
     os.umask(0o077)
     cfg, failed = settings()
@@ -97,6 +112,7 @@ def main():
     )
 
     def publish():
+        """Interleave topics in rounds, then flush one complete JSON line to QML."""
         rows = zip_longest(*(report.get(k, []) for k in topics))
         report["For you"] = [a for row in rows for a in row if a][:10]
         print(json.dumps(report), flush=True)

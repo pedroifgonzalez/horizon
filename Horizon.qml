@@ -7,17 +7,20 @@ import Quickshell.Wayland
 import qs.Commons as Commons
 import qs.Ui
 
+// Omarchy bar entry point. Owns the panel window and focus grab, and routes dashboard signals to the controller.
 BarWidget {
     id: root
     moduleName: "horizon.briefing"
     implicitWidth: vertical ? barSize : 32
     implicitHeight: vertical ? 32 : barSize
     property bool opened: false
+    // Update the displayed date and check freshness when the panel becomes visible.
     function open() {
         horizonDashboard.today = new Date();
         opened = true;
         controller.refresh(false);
     }
+    // Hide the panel while retaining the report and selected topic for the next opening.
     function close() {
         opened = false;
     }
