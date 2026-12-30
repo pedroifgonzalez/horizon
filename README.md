@@ -2,7 +2,7 @@
 
 A personal briefing for the Omarchy bar. Click the shuttle to see your news, a four-day forecast, one football club and the EUR/USD reference rate. Press Escape to close.
 
-![Horizon with illustrative data](preview.png)
+![Horizon dashboard preview](preview.png)
 
 ## Install
 
