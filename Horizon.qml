@@ -9,7 +9,7 @@ import qs.Ui
 
 BarWidget {
     id: root
-    moduleName: "pedro.horizon"
+    moduleName: "horizon.briefing"
     implicitWidth: vertical ? barSize : 32
     implicitHeight: vertical ? 32 : barSize
     property bool opened: false

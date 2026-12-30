@@ -32,8 +32,8 @@ Preferences live in `~/.config/horizon/settings.json`, the favourite in `~/.loca
 ## Update or remove
 
 ```sh
-omarchy plugin update pedro.horizon
-omarchy plugin remove pedro.horizon
+omarchy plugin update horizon.briefing
+omarchy plugin remove horizon.briefing
 ```
 
 Run only the command you need. Remove the three user files above separately if you want to erase local data.
