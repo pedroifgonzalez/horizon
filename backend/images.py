@@ -1,6 +1,8 @@
 """Resolve a small set of Google News stories to publisher preview images."""
 
 import concurrent.futures as cf
+from contextlib import contextmanager
+import fcntl
 import hashlib
 import html
 from html.parser import HTMLParser
@@ -9,6 +11,7 @@ import mimetypes
 import os
 from pathlib import Path
 import re
+import stat
 import tempfile
 import time
 import urllib.error
@@ -21,6 +24,8 @@ GOOGLE_HOST = "news.google.com"
 GOOGLE_DECODE_ENDPOINT = "https://news.google.com/_/DotsSplashUi/data/batchexecute"
 MAX_ARTICLE_BYTES = 800_000
 MAX_PREVIEW_BYTES = 2_000_000
+MAX_PREVIEW_CACHE_BYTES = 32 * 1024 * 1024
+MAX_PREVIEW_CACHE_ENTRIES = 64
 PREVIEW_DEADLINE_SECONDS = 6
 PREVIEW_CACHE = Path.home() / ".cache/horizon/images"
 IMAGE_CANDIDATES_PER_TOPIC = 2
@@ -182,12 +187,63 @@ def publisher_image(article_url, publisher_url):
     return secure(image)
 
 
+@contextmanager
+def preview_cache_lock():
+    """Serialize short cache lookups, eviction and atomic insertions."""
+    with (PREVIEW_CACHE / ".lock").open("a+b") as lock:
+        fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(lock.fileno(), fcntl.LOCK_UN)
+
+
+def cached_preview(digest):
+    """Return and touch a valid cached file for one source URL hash."""
+    for path in PREVIEW_CACHE.glob(digest + ".*"):
+        try:
+            info = path.stat(follow_symlinks=False)
+            if stat.S_ISREG(info.st_mode) and 0 < info.st_size <= MAX_PREVIEW_BYTES:
+                os.utime(path, None, follow_symlinks=False)
+                return path.resolve().as_uri()
+            path.unlink(missing_ok=True)
+        except OSError:
+            continue
+    return ""
+
+
+def make_cache_room(incoming_bytes):
+    """Evict least-recently-used entries until both cache limits will hold."""
+    entries = []
+    for path in PREVIEW_CACHE.iterdir():
+        if path.name.startswith("."):
+            continue
+        try:
+            info = path.stat(follow_symlinks=False)
+            if stat.S_ISREG(info.st_mode):
+                entries.append((info.st_mtime, path, info.st_size))
+        except OSError:
+            continue
+
+    entries.sort(key=lambda item: item[0])
+    total = sum(size for _, _, size in entries)
+    while (
+        total + incoming_bytes > MAX_PREVIEW_CACHE_BYTES
+        or len(entries) + 1 > MAX_PREVIEW_CACHE_ENTRIES
+    ):
+        if not entries:
+            raise OSError("Preview cache cannot fit the downloaded image")
+        _, oldest, size = entries.pop(0)
+        oldest.unlink(missing_ok=True)
+        total -= size
+
+
 def download_preview(url):
-    """Download one HTTPS preview into a bounded local cache.
+    """Download one HTTPS preview into a bounded local LRU cache.
 
     Preview responses must identify themselves as images and stay below the
-    byte cap. Socket reads use the remaining wall-clock budget, so a publisher
-    cannot keep a shell worker occupied by slowly streaming a large response.
+    per-file byte cap. A total deadline bounds network time, while cache
+    locking keeps persistent storage below its byte and entry limits.
     """
     url = secure(url)
     if not url:
@@ -196,15 +252,12 @@ def download_preview(url):
     digest = hashlib.sha256(url.encode()).hexdigest()
     try:
         PREVIEW_CACHE.mkdir(parents=True, exist_ok=True, mode=0o700)
+        with preview_cache_lock():
+            cached = cached_preview(digest)
+            if cached:
+                return cached
     except OSError:
         return ""
-    cached = list(PREVIEW_CACHE.glob(digest + ".*"))
-    for path in cached:
-        try:
-            if path.is_file() and 0 < path.stat().st_size <= MAX_PREVIEW_BYTES:
-                return path.resolve().as_uri()
-        except OSError:
-            continue
 
     class HttpsRedirects(urllib.request.HTTPRedirectHandler):
         def redirect_request(self, request, response, code, message, headers, new_url):
@@ -256,9 +309,16 @@ def download_preview(url):
                     output.write(chunk)
                 if total == 0:
                     raise ValueError("Empty preview")
-        destination = PREVIEW_CACHE / (digest + suffix)
-        os.replace(temporary, destination)
-        return destination.resolve().as_uri()
+
+        with preview_cache_lock():
+            cached = cached_preview(digest)
+            if cached:
+                return cached
+            make_cache_room(total)
+            destination = PREVIEW_CACHE / (digest + suffix)
+            os.replace(temporary, destination)
+            temporary = ""
+            return destination.resolve().as_uri()
     except (OSError, ValueError, TypeError, urllib.error.URLError):
         return ""
     finally:
