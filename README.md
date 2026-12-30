@@ -14,6 +14,14 @@ omarchy plugin add https://github.com/pedroifgonzalez/horizon.git --enable
 
 The widget defaults to the right section. Existing manual installations with the same ID must be moved out of the plugin directory before using the Git installer. Keep your settings and state files.
 
+## Upgrade from 0.8 or 0.9
+
+The plugin ID changed from `pedro.horizon` to `horizon.briefing`. If you already use the new ID, follow the normal update instructions below.
+
+For an older installation, note your bar position and back up any changes inside the old plugin directory. Disable the old widget with `omarchy plugin disable pedro.horizon`, then move its directory out of `~/.config/omarchy/plugins/` before running the install command above. Select your preferred position and replace the old ID in any custom shortcut with `horizon.briefing`. If the old panel remains visible, run `omarchy restart shell`.
+
+The preferences, favourite club and feed cache use the same paths across versions. Keep those files in place.
+
 ## Personalize
 
 Open **Settings** and select **Save changes** after editing.
