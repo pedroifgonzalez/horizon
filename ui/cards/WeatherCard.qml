@@ -10,7 +10,8 @@ Tile {
     dashboard: d
     width: parent.width
     height: 190
-    color: Qt.alpha(d.ink, .045)
+    color: "transparent"
+    border.color: "transparent"
     property bool narrow: width < 470
     Image {
         anchors.right: parent.right
